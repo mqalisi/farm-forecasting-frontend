@@ -1,0 +1,50 @@
+const CACHE_NAME = 'farm-market-v1.3';
+
+// Only cache essential files that actually exist
+const urlsToCache = [
+  '/',
+  '/index.html',
+  '/manifest.json'
+  // Remove /src/main.tsx and /src/index.css - these don't exist at these URLs
+];
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting(); // Force immediate activation
+  console.log('Service Worker: Installing');
+  
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(urllsToCache).catch(error => {
+        console.log('Cache addAll error:', error);
+      });
+    })
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  // Don't try to cache development files or node_modules
+  if (event.request.url.includes('node_modules') || 
+      event.request.url.includes('lucide-react')) {
+    return fetch(event.request);
+  }
+  
+  event.respondWith(
+    fetch(event.request).catch(() => {
+      return caches.match(event.request);
+    })
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.map((cacheName) => {
+          if (cacheName !== CACHE_NAME) {
+            return caches.delete(cacheName);
+          }
+        })
+      );
+    }).then(() => self.clients.claim())
+  );
+});
